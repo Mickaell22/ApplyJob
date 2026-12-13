@@ -214,6 +214,7 @@ cv = profile.load()
 if "error" in cv:
     print(f"[!] Error cargando CV: {cv['error']}")
     sys.exit(1)
+cv["techs"] = matcher._extract_techs(cv["raw"])
 print(f"CV cargado: {len(cv.get('techs', []))} tecnologias\n")
 
 # ---------------------------------------------------------------------------

@@ -46,9 +46,33 @@ def mark_seen(url: str) -> None:
     _append(SEEN_FILE, url)
 
 
-# Self-check minimo (sin frameworks): correr `python3 src/applied.py`
+def merge_csv(csv_path: str, target: str = APPLIED_FILE) -> int:
+    """Suma a `target` las URLs de la columna `url` del registro compartido.
+
+    El registro es la hoja "postulaciones" en Drive (la bajan run_daily.sh como
+    CSV): ahi anota Duet lo que postula fuera de este repo. Devuelve cuantas
+    URLs nuevas agrego. Filas sin URL (las del tracker viejo) se ignoran.
+    """
+    import csv
+    if not os.path.exists(csv_path):
+        return 0
+    known = _load(target)
+    with open(csv_path, encoding="utf-8", newline="") as f:
+        urls = {(r.get("url") or "").strip() for r in csv.DictReader(f)}
+    nuevas = sorted(u for u in urls if u.startswith("http") and u not in known)
+    for u in nuevas:
+        _append(target, u)
+    return len(nuevas)
+
+
+# `python3 src/applied.py <postulaciones.csv>` fusiona el registro compartido;
+# sin argumentos corre el self-check (sin frameworks).
 if __name__ == "__main__":
+    import sys
     import tempfile
+    if len(sys.argv) > 1:
+        print(f"registro compartido: {merge_csv(sys.argv[1])} URL(s) nuevas en applied_urls.txt")
+        sys.exit(0)
     tmp = os.path.join(tempfile.gettempdir(), "applied_selfcheck.txt")
     if os.path.exists(tmp):
         os.remove(tmp)
@@ -56,5 +80,11 @@ if __name__ == "__main__":
     _append(tmp, "https://a.com/1")
     _append(tmp, "https://a.com/2")
     assert _load(tmp) == {"https://a.com/1", "https://a.com/2"}, "deben persistir 2 urls"
+    csv_tmp = tmp + ".csv"
+    with open(csv_tmp, "w", encoding="utf-8") as f:
+        f.write("fecha,empresa,url\n1,A,https://a.com/2\n2,B,https://b.com/9\n3,C,\n")
+    assert merge_csv(csv_tmp, tmp) == 1, "solo b.com/9 es nueva; la fila sin url se ignora"
+    assert merge_csv(csv_tmp, tmp) == 0, "segunda pasada no duplica"
     os.remove(tmp)
+    os.remove(csv_tmp)
     print("applied.py self-check OK")

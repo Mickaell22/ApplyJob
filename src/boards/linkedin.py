@@ -2,6 +2,7 @@
 
 import json
 import os
+import random
 import re
 import time
 from urllib.parse import urlencode
@@ -166,6 +167,19 @@ _LINKEDIN_SESSION_PATH = os.getenv(
 )
 _LINKEDIN_AUTH_SEARCH = "https://www.linkedin.com/jobs/search/"
 
+# Ritmo "humano" para la cuenta personal: pocas busquedas por dia y pausas
+# irregulares. ponytail: corre una vez al dia (cron), asi que basta con rotar
+# 3 keywords al azar; como el filtro es "ultima semana", en 2-3 dias se cubren
+# todas. Techo: no imita sesiones de navegacion reales (perfil, feed); si
+# LinkedIn pidiera checkpoint, bajar a 2 keywords y 1 pagina.
+_AUTH_KEYWORDS_PER_RUN = 3
+_AUTH_PAUSE_PAGE = (8, 20)       # segundos entre paginas de una misma busqueda
+_AUTH_PAUSE_KEYWORD = (25, 60)   # segundos entre una busqueda y la siguiente
+
+
+def _pause(rango: tuple[int, int]) -> None:
+    time.sleep(random.uniform(*rango))
+
 
 def discover_linkedin_auth(
     keywords: list[str] | None = None,
@@ -197,7 +211,9 @@ def discover_linkedin_auth(
         print("  [!] playwright no instalado — linkedin-auth omitido")
         return []
 
-    keywords = keywords or _LINKEDIN_KEYWORDS
+    keywords = keywords or random.sample(
+        _LINKEDIN_KEYWORDS, min(_AUTH_KEYWORDS_PER_RUN, len(_LINKEDIN_KEYWORDS))
+    )
     headless = os.getenv("LINKEDIN_HEADLESS", "1").strip().lower() not in ("0", "false", "no")
     seen: set[str] = set()
     jobs: list[dict] = []
@@ -219,7 +235,9 @@ def discover_linkedin_auth(
             )
             page = context.new_page()
 
-            for kw in keywords:
+            for i, kw in enumerate(keywords):
+                if i:
+                    _pause(_AUTH_PAUSE_KEYWORD)
                 for n in range(max_pages):
                     params = {
                         "keywords": kw,
@@ -238,11 +256,12 @@ def discover_linkedin_auth(
                             print("  [!] Sesion LinkedIn caducada — recorre scripts/setup_linkedin_session.py")
                             browser.close()
                             return jobs
-                        page.wait_for_timeout(3500)
-                        # scroll para forzar el lazy-load de la lista
-                        for _ in range(3):
-                            page.mouse.wheel(0, 4000)
-                            page.wait_for_timeout(1200)
+                        page.wait_for_timeout(random.randint(3000, 6000))
+                        # scroll para forzar el lazy-load de la lista, en tramos
+                        # de largo y pausa irregulares (no un patron fijo)
+                        for _ in range(random.randint(3, 5)):
+                            page.mouse.wheel(0, random.randint(1500, 3500))
+                            page.wait_for_timeout(random.randint(900, 2500))
                         soup = BeautifulSoup(page.content(), "html.parser")
                     except Exception:
                         break
@@ -283,7 +302,7 @@ def discover_linkedin_auth(
 
                     if found == 0:  # pagina sin resultados nuevos -> fin de esta keyword
                         break
-                    time.sleep(2)  # ponytail: cortesia entre paginas para no gatillar checkpoint
+                    _pause(_AUTH_PAUSE_PAGE)
 
             browser.close()
     except Exception as e:
