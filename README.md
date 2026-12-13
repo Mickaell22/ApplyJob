@@ -92,6 +92,8 @@ Primero evalua la oferta: si sale `Skip`, no gasta en la carta.
 
 Las cartas salen en español o en ingles desde el mismo `profile/cv.md`. La postulacion se hace a mano.
 
+**Cada mañana, solo.** En un servidor, `run_daily.sh` corre el paso 1 por cron y sube la lista del dia a Google Drive con rclone, para revisarla desde cualquier lado. Antes de buscar lee un registro compartido de postulaciones, asi no vuelve a listar algo a lo que ya postulaste por otra via. Detalle en [docs/USO.md](docs/USO.md#corrida-diaria-en-un-servidor).
+
 ---
 
 ## Instalacion
