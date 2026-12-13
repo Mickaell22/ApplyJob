@@ -83,10 +83,14 @@ pueden EDITARLAS, pero un archivo nuevo creado por Duet o desde la web seria inv
   .NET/SQL Server/Dapper) y `matcher._extract_techs`. El pipeline usaba el primero y veia
   27 tecnologias; se unificaron (2026-12-13) y ve ~70. No reintroducir una lista fija.
 - Canal local con match bajo pero señal dev: se lista igual, salvo titulos de ventas.
-- Cascada: `TECH_FILTER` en titulo (incluye terminos en español: `desarrollo`,
-  `programación`, `sistemas`, `web`, `móvil`; sin ellos las pasantias locales no entran,
-  y el filtro va por AREA, no por la palabra "pasante") → `_SENIOR_EXCLUDE` (incluye
-  `arquitecto|gerente`) → `_EXP_EXCLUDE` ("3+ años") → geo (`filter_global_remote`, con
+- **Nivel objetivo (desde 2026-12-13): empleo remunerado de junior a mid.** Nada de
+  pasantias, practicas ni trainee (`_INTERN_EXCLUDE`, aplicado en `filter_junior`);
+  LinkedIn pide `f_E=2,3` (Entry+Associate, sin Internship); Remote First Jobs sin
+  `intern`. "Mid-level"/"Intermedio" ya NO se descartan; semi senior/ssr si.
+- Cascada: `TECH_FILTER` en titulo, por AREA tecnica (incluye español: `desarrollo`,
+  `programación`, `sistemas`, `web`, `móvil`, `net`; no incluye palabras de nivel como
+  "junior", que dejaban entrar "Contador Junior") → `filter_junior` (`_SENIOR_EXCLUDE`,
+  con `arquitecto|gerente`, + `_INTERN_EXCLUDE`) → `_EXP_EXCLUDE` ("3+ años") → geo (`filter_global_remote`, con
   `CANDIDATE_REGION`; marca `[!]` los ambiguos). Los jobs `canal="local"` no pasan el
   geo-filtro ni el check remoto (presencial/hibrido en el pais es valido).
 - `_LOCATION_OK`: no incluir "Remote" suelto ("Japan - Remote" lo matchearia).
@@ -103,7 +107,7 @@ candidato 100% desde `.env`, sin fallbacks personales. **Ofertas que prohiben IA
 - **LinkedIn guest**: cada tarjeta trae 2 links; usar solo `/jobs/view/`.
   Rate-limit 429 agresivo: `sleep 4s`/pagina, `max_pages` bajo, `Accept-Language: en-US`
   obligatorio.
-- **LinkedIn local**: keywords en ESPAÑOL (`_LINKEDIN_KEYWORDS_LOCAL`, con pasantias);
+- **LinkedIn local**: keywords en ESPAÑOL (`_LINKEDIN_KEYWORDS_LOCAL`, sin pasantias);
   las de ingles buscadas dentro de Ecuador dan falso negativo silencioso.
 - **LinkedIn con sesion** (`linkedin-auth`): va contra sus ToS y usa la cuenta personal.
   Ritmo humano: 3 keywords al azar por corrida, 8-20 s entre paginas, 25-60 s entre

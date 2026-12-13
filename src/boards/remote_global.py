@@ -294,14 +294,14 @@ def discover_4dayweek(max_pages: int = 6) -> list[dict]:
 # ---------------------------------------------------------------------------
 
 _RFJ_API  = "https://remotefirstjobs.com/api/search-jobs"
-_RFJ_SENIORITY_OK = {"entry_level", "middle", "intern"}
+_RFJ_SENIORITY_OK = {"entry_level", "middle"}  # sin "intern": solo empleo remunerado
 _RFJ_QUERIES = ["developer", "engineer", "backend", "fullstack", "python", "react"]
 
 
 def discover_remotefirstjobs(max_pages: int = 2) -> list[dict]:
     """Descubre ofertas en remotefirstjobs.com via API pública.
 
-    Consulta múltiples keywords tech. Filtra entry_level e intern por seniority.
+    Consulta múltiples keywords tech. Filtra entry_level y middle por seniority.
     Max 100 jobs/página; API gratuita limita a 5 páginas y 24h de delay.
     El campo url apunta a la página del job en remotefirstjobs.com.
     """

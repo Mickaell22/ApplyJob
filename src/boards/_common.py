@@ -20,11 +20,12 @@ _HEADERS = {
 TECH_FILTER = re.compile(
     r"\b(python|django|fastapi|flask|backend|back.?end|fullstack|full.?stack|"
     r"react|typescript|node\.?js|javascript|developer|engineer|software|"
-    r"devops|cloud|linux|api|junior|graduate|trainee|data|qa|mobile|flutter|"
-    # Terminos tecnicos en espanol — sin estos se pierden las PASANTIAS locales,
-    # que casi nunca dicen "developer" en el titulo ("Pasante de Desarrollo").
-    # ponytail: no se filtra por la palabra "pasante" sino por el area tecnica,
-    # asi "Pasante de Marketing" sigue fuera sin necesidad de una lista negra.
+    r"devops|cloud|linux|api|data|qa|mobile|flutter|net|"
+    # Sin "junior/graduate/trainee": son NIVEL, no area ("Contador Junior" entraba).
+    # Terminos tecnicos en espanol — sin estos se pierden las vacantes locales,
+    # que casi nunca dicen "developer" en el titulo ("Analista de Sistemas").
+    # ponytail: se filtra por AREA tecnica, no por nivel ni por cargo, asi
+    # "Analista de Marketing" queda fuera sin necesidad de una lista negra.
     r"desarrollador|programador|desarrollo|programaci[oó]n|inform[aá]tica|"
     r"sistemas|web|m[oó]vil)\b",
     re.I,
@@ -32,12 +33,22 @@ TECH_FILTER = re.compile(
 
 # Excluye títulos claramente senior/lead/architect para no perder tiempo
 _SENIOR_EXCLUDE = re.compile(
-    r"\b(senior|s[êe]nior|sr\.?|ssr|semi.?senior|intermedio|mid.?level|lead|architect|"
+    r"\b(senior|s[êe]nior|sr\.?|ssr|semi.?senior|lead|architect|"
     r"principal|staff|manager|head\s+of|director|expert|experto|l[íi]der|"
     # Equivalentes en espanol: TECH_FILTER ahora deja entrar titulos en espanol,
     # asi que el descarte de seniority tambien tiene que hablarlo.
     r"arquitecto|gerente|"
     r"jefe|c\.?t\.?o|v\.?p\.?|founding)\b",
+    re.I,
+)
+
+# Desde 2026-12-13 el candidato busca EMPLEO remunerado de nivel junior a mid:
+# fuera pasantias, practicas y trainee (ya hizo su pasantia). "Mid-level" e
+# "Intermedio" SI pasan (por eso salieron de _SENIOR_EXCLUDE); las que piden
+# 3+ años igual caen por _EXP_EXCLUDE en la descripcion.
+_INTERN_EXCLUDE = re.compile(
+    r"\b(pasantes?|pasant[íi]as?|practicantes?|pr[áa]cticas?|becari[oa]s?|beca|trainees?|"
+    r"interns?|internships?|est[áa]gios?|estagi[áa]ri[oa]s?|working\s+student|werkstudent)\b",
     re.I,
 )
 
@@ -139,12 +150,15 @@ def filter_tech(jobs: list[dict]) -> list[dict]:
 
 
 def filter_junior(jobs: list[dict]) -> list[dict]:
-    """Excluye ofertas claramente senior/lead/architect.
+    """Excluye ofertas senior/lead/architect y las pasantias/practicas.
 
-    Deja pasar: junior, trainee, pasante, practica, graduate, mid, y sin nivel
-    explícito. Así aparecen las que pueden funcionar para primer empleo.
+    Deja pasar: junior, graduate, entry level, mid / intermedio y sin nivel explicito.
     """
-    return [j for j in jobs if not _SENIOR_EXCLUDE.search(j.get("title", ""))]
+    return [
+        j for j in jobs
+        if not _SENIOR_EXCLUDE.search(j.get("title", ""))
+        and not _INTERN_EXCLUDE.search(j.get("title", ""))
+    ]
 
 
 # Descripción requiere 3+ años → descarta (ej. "3 años de experiencia", "mínimo 4 años")

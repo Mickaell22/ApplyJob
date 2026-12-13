@@ -1,4 +1,5 @@
-"""Check de TECH_FILTER: deja pasar pasantias tecnicas, bloquea las que no lo son.
+"""Check de TECH_FILTER y del nivel: entra lo tecnico de junior a mid; caen
+pasantias, practicas, trainee y senior.
 
 Correr: .venv/bin/python3 tests/test_tech_filter.py
 """
@@ -7,64 +8,77 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.boards._common import TECH_FILTER, _SENIOR_EXCLUDE  # noqa: E402
+from src.boards._common import TECH_FILTER, filter_junior  # noqa: E402
 
-# Pasantias/practicas reales que el filtro dejaba fuera antes (caso Grupo Lucky:
-# "Pasante de Desarrollo (web y movil)" hubo que encontrarlo a mano).
-PASAN = [
-    "Pasante de Desarrollo (web y móvil)",
-    "Pasante de Desarrollo de Software",
-    "Practicante de Programación",
-    "Prácticas Desarrollo Web",
-    "Becario Desarrollo Web",
-    "Pasantía en Sistemas Informáticos",
-    "Software Engineering Intern",
-    "Full Stack Developer Intern",
-    "Internship - Backend",
-    "Desarrollador Junior",
+# Titulos tecnicos en español que el filtro dejaba fuera antes (las vacantes
+# locales casi nunca dicen "developer").
+TECNICOS = [
+    "Desarrollador de Software (web y móvil)",
     "Analista de Sistemas Junior",
+    "Programador .NET",
+    "Desarrollo Web Full Stack",
+    "Ingeniero de Sistemas Informáticos",
+    "Desarrollador Junior",
 ]
 
-# Ruido no tecnico: la palabra "pasante" sola no debe alcanzar para entrar.
-BLOQUEAN = [
-    "Pasante de Marketing",
-    "Pasante de Recursos Humanos",
-    "Practicante Contable",
-    "Pasantía en Ventas",
+# Ruido no tecnico.
+NO_TECNICOS = [
+    "Analista de Marketing",
+    "Asistente de Recursos Humanos",
+    "Contador Junior",
+    "Ejecutivo de Ventas",
     "Asistente Administrativo",
 ]
 
-# Los titulos senior siguen cayendo por _SENIOR_EXCLUDE aunque pasen TECH_FILTER.
-SENIOR = [
+# Nivel objetivo (desde 2026-12-13): junior a mid, empleo remunerado.
+ENTRAN = [
+    "Junior Software Engineer",
+    "Desarrollador Junior",
+    "Mid-level Backend Developer",
+    "Desarrollador Intermedio .NET",
+    "Graduate Software Engineer",
+    "Software Engineer",
+]
+
+# Caen: pasantias / practicas / trainee y senior.
+CAEN = [
+    "Pasante de Desarrollo (web y móvil)",
+    "Pasantía en Sistemas Informáticos",
+    "Practicante de Programación",
+    "Prácticas Desarrollo Web",
+    "Becario Desarrollo Web",
+    "Software Engineering Intern",
+    "Internship - Backend",
+    "Data Engineer Trainee",
     "Desarrollador Web Senior",
     "Líder de Desarrollo de Software",
     "Arquitecto de Sistemas",
+    "Semi Senior Software Engineer",
 ]
 
 
 def main() -> int:
     fallos = []
-
-    for t in PASAN:
+    for t in TECNICOS:
         if not TECH_FILTER.search(t):
-            fallos.append(f"deberia PASAR y no pasa: {t!r}")
-
-    for t in BLOQUEAN:
+            fallos.append(f"tecnico y no pasa TECH_FILTER: {t!r}")
+    for t in NO_TECNICOS:
         m = TECH_FILTER.search(t)
         if m:
-            fallos.append(f"deberia BLOQUEARSE y pasa por {m.group(0)!r}: {t!r}")
-
-    for t in SENIOR:
-        if not _SENIOR_EXCLUDE.search(t):
-            fallos.append(f"deberia caer por senior y no cae: {t!r}")
-
+            fallos.append(f"no tecnico y pasa por {m.group(0)!r}: {t!r}")
+    for t in ENTRAN:
+        if not filter_junior([{"title": t}]):
+            fallos.append(f"deberia ENTRAR por nivel y cae: {t!r}")
+    for t in CAEN:
+        if filter_junior([{"title": t}]):
+            fallos.append(f"deberia CAER por nivel y entra: {t!r}")
     if fallos:
         print("FALLOS:")
         for f in fallos:
             print("  -", f)
         return 1
-
-    print(f"OK — {len(PASAN)} pasan, {len(BLOQUEAN)} bloqueadas, {len(SENIOR)} senior descartadas")
+    print(f"OK — {len(TECNICOS)} tecnicos, {len(NO_TECNICOS)} no tecnicos, "
+          f"{len(ENTRAN)} entran por nivel, {len(CAEN)} caen (pasantia/trainee/senior)")
     return 0
 
 

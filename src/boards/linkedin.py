@@ -35,12 +35,15 @@ _LINKEDIN_KEYWORDS = [
 ]
 
 # Canal local: las vacantes del pais se publican en espanol, asi que buscarlas
-# con las keywords de arriba no las encuentra. Incluye las de pasantia, que es
-# donde esta la barrera de entrada mas baja para un primer empleo.
+# con las keywords de arriba no las encuentra. Sin pasantias (desde 2026-12-13
+# el candidato busca empleo remunerado).
 _LINKEDIN_KEYWORDS_LOCAL = [
-    "desarrollador", "programador", "pasante desarrollo de software",
-    "practicante desarrollo", "desarrollador junior", "pasantia sistemas",
+    "desarrollador", "programador", "desarrollador de software",
+    "desarrollador junior", "analista de sistemas", "desarrollador .net",
 ]
+
+# Nivel de experiencia de LinkedIn: 2=Entry level, 3=Associate. Sin 1=Internship.
+_LINKEDIN_LEVELS = "2,3"
 
 
 def discover_linkedin(
@@ -52,7 +55,7 @@ def discover_linkedin(
     """Descubre ofertas en LinkedIn via el endpoint guest (sin auth).
 
     Itera keywords x páginas, parsea las tarjetas HTML y normaliza al schema.
-    Filtros nativos: f_WT=2 (remote), f_E=1,2 (Internship+Entry), f_TPR=última
+    Filtros nativos: f_WT=2 (remote), f_E=2,3 (Entry+Associate), f_TPR=última
     semana. La descripción no viene en el listado → queda vacía y el pipeline
     la scrapea después con fetch_job().
 
@@ -69,7 +72,7 @@ def discover_linkedin(
             params = {
                 "keywords": kw,
                 "location": location,
-                "f_E": "1,2",            # 1=Internship, 2=Entry level
+                "f_E": _LINKEDIN_LEVELS,
                 "f_TPR": "r604800",      # publicado en la última semana
                 "start": page * 10,
             }
@@ -127,8 +130,8 @@ def discover_linkedin_local(max_pages: int = 2) -> list[dict]:
 
     Reusa discover_linkedin() cambiando location al pais del candidato
     (CANDIDATE_COUNTRY del .env), buscando con keywords en espanol
-    (_LINKEDIN_KEYWORDS_LOCAL, incluyen pasantias) y quitando el filtro remoto
-    f_WT=2. Mantiene f_E=1,2 (Internship+Entry). Los jobs salen con
+    (_LINKEDIN_KEYWORDS_LOCAL) y quitando el filtro remoto
+    f_WT=2. Mantiene f_E=2,3 (Entry+Associate). Los jobs salen con
     canal="local" para que el pipeline NO les aplique el geo-filtro remoto-global.
 
     ponytail: se busca por pais entero, no por ciudad — capta remoto-dentro-del-
@@ -242,7 +245,7 @@ def discover_linkedin_auth(
                     params = {
                         "keywords": kw,
                         "location": location,
-                        "f_E": "1,2",        # 1=Internship, 2=Entry level
+                        "f_E": _LINKEDIN_LEVELS,
                         "f_TPR": "r604800",  # ultima semana
                         "start": n * 25,
                     }
