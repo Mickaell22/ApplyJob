@@ -14,7 +14,7 @@ if [ -n "$dest" ] && rclone copy "$dest/postulaciones.csv" output/ --drive-expor
   .venv/bin/python3 src/applied.py output/postulaciones.csv >> "$log" 2>&1
 fi
 
-.venv/bin/python3 cli/run_discover.py --no-apply >> "$log" 2>&1
+.venv/bin/python3 cli/run_discover.py >> "$log" 2>&1
 
 lista="output/cartas/candidates_$hoy.json"
 if [ -f "$lista" ] && [ -n "$dest" ]; then

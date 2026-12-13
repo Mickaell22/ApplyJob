@@ -2,3 +2,7 @@ httpx>=0.27.0
 beautifulsoup4>=4.12.0
 anthropic>=0.40.0
 python-dotenv>=1.0.0
+# Multitrabajos, LinkedIn con sesion y respaldo de scraping (luego: playwright install chromium)
+playwright>=1.40
+# Solo para regenerar el CV (profile/generate_cv.py)
+python-docx>=1.1

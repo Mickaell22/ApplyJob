@@ -3,6 +3,8 @@
 from pathlib import Path
 import re
 
+from .matcher import _extract_techs
+
 
 def load(path: str = "profile/cv.md") -> dict:
     """Carga el perfil markdown y extrae secciones estructuradas."""
@@ -26,17 +28,11 @@ def load(path: str = "profile/cv.md") -> dict:
     return {
         "raw": raw,
         "sections": sections,
-        "techs": _parse_techs(raw),
+        "techs": _extract_techs(raw),  # Stack + Skills (misma regla que el matcher)
         "name": _parse_name(raw),
         "email": _parse_email(raw),
     }
 
-
-def _parse_techs(text: str) -> list[str]:
-    techs = set()
-    for word in re.findall(r"(?:Python|Django|FastAPI|Flask|React|Next\.?js|TypeScript|JavaScript|Node\.?js|Express|Flutter|Dart|PostgreSQL|Docker|Linux|Git|Firebase|Tailwind|Vite|REST|API|GraphQL|SQLAlchemy|Alembic|C#|Java|Nmap|Metasploit|Wireshark)", text, re.I):
-        techs.add(word.lower())
-    return sorted(techs)
 
 
 def _parse_name(text: str) -> str:

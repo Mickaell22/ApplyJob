@@ -90,7 +90,7 @@ Primero evalua la oferta: si sale `Skip`, no gasta en la carta.
 </tr>
 </table>
 
-Las cartas salen en español o en ingles desde el mismo `profile/cv.md`, y se pasan a PDF con `src/letter_to_pdf.py`.
+Las cartas salen en español o en ingles desde el mismo `profile/cv.md`. La postulacion se hace a mano.
 
 ---
 
@@ -114,7 +114,7 @@ Que va en el `.env`, de donde sacar cada clave y como armar tu perfil: [docs/INS
 <td width="33%" valign="top">
 
 **[Instalacion](docs/INSTALACION.md)**<br/>
-Variables del `.env`, credenciales de DeepSeek y Gmail, CVs y perfil.
+Variables del `.env`, la clave de DeepSeek (solo para cartas), CVs y perfil.
 
 </td>
 <td width="33%" valign="top">
@@ -125,8 +125,8 @@ Todos los comandos, las fuentes, los filtros, el matcher y la estructura del rep
 </td>
 <td width="33%" valign="top">
 
-**[Formularios ATS](docs/ATS.md)**<br/>
-Relleno asistido y opt-in de Workable y Greenhouse, y que plataformas no se pueden.
+**[Corrida diaria](docs/USO.md#corrida-diaria-en-un-servidor)**<br/>
+`run_daily.sh` por cron: lista lo nuevo cada mañana y lo sube a Google Drive con rclone.
 
 </td>
 </tr>

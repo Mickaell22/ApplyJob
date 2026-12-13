@@ -10,4 +10,3 @@ from ._common import *        # noqa: F401,F403
 from .remote_global import *  # noqa: F401,F403
 from .linkedin import *       # noqa: F401,F403
 from .local import *          # noqa: F401,F403
-from .apply_urls import *     # noqa: F401,F403

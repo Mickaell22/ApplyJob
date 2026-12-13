@@ -4,6 +4,8 @@
 
 ## Descubrir y generar cartas
 
+ApplyJob **lista** ofertas; no postula. La postulación es manual, a propósito.
+
 `cli/run_discover.py` descubre ofertas de múltiples tableros, las filtra y **lista las
 candidatas sin gastar API** (vuelca un JSON). Tú revisas los links y generas la
 carta solo para la que vas a postular, con `cli/gen_cover.py`. Esto evita generar ~40
@@ -11,11 +13,11 @@ cartas por corrida cuando solo usas 1-3.
 
 ```bash
 # 1) Descubrir y listar (0 API)
-python cli/run_discover.py --no-apply          # todos los boards
+python cli/run_discover.py                     # todos los boards
 python cli/run_discover.py getonbrd            # un board específico:
 python cli/run_discover.py himalayas           #   getonbrd | himalayas | weworkremotely
 python cli/run_discover.py weworkremotely      #   4dayweek | remotefirstjobs | workingnomads
-python cli/run_discover.py 4dayweek            #   linkedin | hackernews
+python cli/run_discover.py 4dayweek            #   remotive | linkedin | hackernews
 python cli/run_discover.py remotefirstjobs
 python cli/run_discover.py workingnomads
 python cli/run_discover.py linkedin
@@ -26,7 +28,6 @@ python cli/run_discover.py computrabajo        # canal LOCAL: Computrabajo (COMP
 python cli/run_discover.py multitrabajos       # canal LOCAL: Multitrabajos Ecuador (Playwright)
 python cli/run_discover.py local               # los 3 boards del canal local juntos
 python cli/run_discover.py --verify            # descartar ofertas expiradas (request extra c/u)
-python cli/run_discover.py --with-cover        # (opt-in) además genera cartas — gasta API
 
 # 2) Generar carta on-demand tras revisar el link (lo único que gasta API)
 python cli/gen_cover.py https://url-de-la-oferta                       # scrapea la URL
@@ -51,6 +52,7 @@ decide `Apply/Consider/Research/Skip`. Con `Skip` no se genera carta
 | 4 Day Week | API JSON | `level=entry,mid` en API |
 | Remote First Jobs | API JSON | `entry_level/middle/intern` |
 | Working Nomads | API JSON | Manual (título) |
+| Remotive | API JSON (tier gratis, pocas ofertas) | Manual (título) |
 | LinkedIn | HTML (jobs-guest, sin login) | `f_E=1,2` (Internship+Entry) en endpoint |
 | LinkedIn (sesión) | Playwright + storage_state | `f_E=1,2`; requiere `scripts/setup_linkedin_session.py` |
 | Hacker News | API Algolia (Who is hiring) | Manual (título) |
@@ -82,89 +84,42 @@ ampliar tu stack bajaria el porcentaje de la misma oferta y descalibraria el umb
 
 Self-check: `.venv/bin/python3 tests/test_matcher.py`
 
-## Pipeline completo (batch)
+## Corrida diaria en un servidor
 
-```bash
-# Scrapea + match + genera cartas desde URLs reales
-python cli/run_batch.py
+`run_daily.sh` (raíz del repo) corre el descubrimiento y sube el JSON del día a Google
+Drive con rclone. Pensado para cron: `0 7 * * * "/ruta/al/repo/run_daily.sh"` (con
+comillas si la ruta tiene espacios, o cron la corta y nunca corre).
 
-# Usa descripciones manuales (cuando el scraping falla)
-python cli/run_manual.py
-
-# Genera cartas para la shortlist de ofertas de la fecha actual
-python cli/run_today.py
-```
-
-Las cartas en ingles se generan con `cover.generate(job, cv, lang="en")` (ej. Canonical).
-
-## Generar PDF de una carta
-
-```bash
-python src/letter_to_pdf.py output/cartas/07_Canonical_SWE_Python_Cloud.txt
-# genera output/cartas/07_Canonical_SWE_Python_Cloud.pdf
-```
-
-## CLI directo
-
-```bash
-# Una oferta
-python cli/main.py https://juniorjobs.short.gy/LbO1f3
-
-# Varias ofertas
-python cli/main.py https://juniorjobs.short.gy/LbO1f3 https://juniorjobs.short.gy/gjno2F
-
-# Desde stdin
-echo "url1 url2" | python cli/main.py
-```
-
-## Integracion desde codigo
-
-```python
-from src import profile, scraper, matcher, cover, sender
-
-cv = profile.load()
-job = scraper.fetch_job("https://juniorjobs.short.gy/LbO1f3")
-match = matcher.score(job, cv)
-
-if match["fit"] in ("alta", "media"):
-    carta = cover.generate(job, cv)
-    sender.send(
-        to_email="hr@empresa.com",
-        subject=f"Candidatura: {job['title']}",
-        body=carta,
-        attachment="./profile/cv_es.pdf",
-    )
-```
+- Destino en `.env`: `APPLYJOB_DRIVE_DEST=gdrive:ApplyJob` (remoto rclone `gdrive`,
+  scope `drive.file`; la carpeta se crea con `rclone mkdir`, no desde la web).
+- Antes de buscar baja la hoja compartida `postulaciones` de esa carpeta y suma sus URLs
+  a `applied_urls.txt` (`python3 src/applied.py <csv>`), para no re-listar lo que se
+  postuló por fuera.
+- Log por día en `output/logs/run_<fecha>.log`. "Sin lista nueva hoy" es normal.
 
 ## Estructura del repo
 ```
 ApplyJob/
 ├── cli/run_discover.py      # descubre boards → filtra → puntua → lista candidatas (0 API)
 ├── cli/gen_cover.py         # genera UNA carta on-demand para la oferta elegida
-├── cli/main.py              # orquestador del pipeline clasico (una o varias URLs)
-├── cli/run_batch.py         # batch: scrapea y lista desde URLs
-├── cli/run_manual.py        # batch: usa descripciones manuales (cuando scraping falla)
-├── cli/run_today.py         # genera cartas para la shortlist del dia
+├── run_daily.sh             # corrida diaria (cron) + subida a Google Drive
+├── scripts/setup_linkedin_session.py  # guarda la sesion de LinkedIn (board linkedin-auth)
 ├── profile/
 │   ├── cv.md            # perfil del candidato (lo leen matcher, cover y evaluator)
-│   ├── cv_es.pdf        # CV en PDF (español)      ← CV_PATH en .env
-│   ├── cv_en.pdf        # CV en PDF (ingles)        ← CV_PATH_EN en .env
+│   ├── cv_es.pdf        # CV en PDF (español)
+│   ├── cv_en.pdf        # CV en PDF (ingles)
 │   ├── generate_cv.py   # genera los .docx del CV (fuente; los PDF son derivados)
 │   └── cv_template.md   # plantilla de perfil para nuevos usuarios
 ├── src/
 │   ├── boards/          # 13 fuentes de ofertas (paquete: _common, remote_global,
-│   │                    #   linkedin, local, apply_urls)
+│   │                    #   linkedin, local)
+│   ├── profile.py       # carga cv.md (stack desde Stack/Skills, misma regla que el matcher)
 │   ├── scraper.py       # extrae informacion de ofertas desde URLs
 │   ├── matcher.py       # calcula compatibilidad oferta vs perfil
 │   ├── evaluator.py     # evaluacion on-demand: reglas duras 0 API + puntaje LLM
-│   ├── applied.py       # tracking de URLs ya vistas / ya postuladas
-│   ├── cover.py         # genera carta via DeepSeek (es/en); datos 100% desde .env
-│   ├── apply_ats.py     # relleno asistido de formularios ATS (opt-in, ver abajo)
-│   ├── letter_to_pdf.py # convierte cartas .txt a PDF via python-docx + LibreOffice
-│   ├── inbox.py         # lector IMAP para boletines
-│   └── sender.py        # envia correo via Gmail SMTP
-├── samples/             # boletines de ofertas guardados
-├── output/
-│   └── cartas/          # cartas generadas (gitignored: contienen PII)
+│   ├── applied.py       # URLs vistas / postuladas + fusion del registro compartido
+│   └── cover.py         # genera carta via DeepSeek (es/en); datos 100% desde .env
+├── tests/               # self-checks sin framework (matcher, filtro tecnico)
+├── output/              # gitignored: cartas/ (candidatas del dia), logs/, postulaciones/
 └── .env                 # variables de entorno (no versionado)
 ```

@@ -40,7 +40,7 @@ profile/cv_es.pdf   ← CV en español (o tu idioma principal)
 profile/cv_en.pdf   ← CV en inglés (opcional, para ofertas EN)
 ```
 
-Las rutas se configuran en `.env` con `CV_PATH` y `CV_PATH_EN`.
+Los genera `profile/generate_cv.py` (python-docx) y se pasan a PDF con LibreOffice.
 
 ### Variables del `.env`
 
@@ -48,15 +48,10 @@ Las rutas se configuran en `.env` con `CV_PATH` y `CV_PATH_EN`.
 # IA
 DEEPSEEK_API_KEY=sk-...
 
-# Correo
+# Correo de contacto (encabezado del CV y cartas)
 GMAIL_USER=tu-correo@gmail.com
-GMAIL_APP_PASSWORD=xxxx xxxx xxxx xxxx
 
-# CVs en PDF (español e inglés)
-CV_PATH=./profile/cv_es.pdf
-CV_PATH_EN=./profile/cv_en.pdf
-
-# Datos del candidato — usados en cartas y formularios ATS
+# Datos del candidato — usados en el CV y en las cartas
 CANDIDATE_NAME=Tu Nombre
 CANDIDATE_PHONE=+1 234 567 8900
 CANDIDATE_LOCATION=Ciudad, País
@@ -74,7 +69,6 @@ CANDIDATE_REGION=LATAM
 ### Como obtener las credenciales
 
 - **DeepSeek API key**: [platform.deepseek.com](https://platform.deepseek.com) -> API Keys
-- **Gmail App Password**: https://myaccount.google.com/apppasswords (requiere 2FA activado)
 
 ## Perfil del candidato
 

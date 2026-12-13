@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Descubre ofertas nuevas desde tableros, matchea, genera cartas.
+"""Descubre ofertas nuevas desde tableros, filtra, matchea y las LISTA (0 API).
+
+No genera cartas ni postula: la postulacion es manual. Carta on-demand con
+cli/gen_cover.py para la oferta elegida.
 
 Boards:
   - GetOnBrd        (getonbrd.com)          — API JSON, LATAM remoto
@@ -8,7 +11,7 @@ Boards:
   - 4 Day Week      (4dayweek.io)           — API JSON, remoto entry/mid
   - Remote First Jobs(remotefirstjobs.com)  — API JSON, entry-level, global
   - Working Nomads  (workingnomads.com)     — API JSON, global, 100% remoto
-  - Remotive        (remotive.com)          — API JSON (limitada a ~28 jobs)
+  - Remotive        (remotive.com)          — API JSON (tier gratis, pocas ofertas)
   - LinkedIn LOCAL  (linkedin-local)        — canal local: jobs en el pais del
     candidato (CANDIDATE_COUNTRY), presencial/hibrido/remoto-pais, canal="local"
 
@@ -20,8 +23,7 @@ Filtros aplicados automaticamente:
      el canal local no pasa por el geo-filtro)
 
 Uso:
-  python cli/run_discover.py                # todos los boards + genera cartas
-  python cli/run_discover.py --no-apply     # igual (modo default, sin auto-apply)
+  python cli/run_discover.py                # todos los boards
   python cli/run_discover.py getonbrd       # solo GetOnBrd
   python cli/run_discover.py himalayas      # solo Himalayas
   python cli/run_discover.py weworkremotely # solo We Work Remotely
@@ -47,9 +49,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
-# OJO: cover (DeepSeek/anthropic) se importa lazy mas abajo, solo con --with-cover.
-# Asi el modo listado (default, 0 API) corre sin la dependencia anthropic.
-from src import profile, matcher, apply_ats
+from src import profile, matcher
 from src import boards
 from src import applied
 from src.scraper import fetch_job
@@ -66,20 +66,12 @@ seen_urls    = applied.load_seen()
 args = sys.argv[1:]
 only_board  = next((a for a in args if a in (
     "getonbrd", "himalayas", "weworkremotely", "4dayweek",
-    "remotefirstjobs", "workingnomads", "remotive", "glovo", "wellfound",
+    "remotefirstjobs", "workingnomads", "remotive",
     "linkedin", "linkedin-auth", "hackernews", "linkedin-local", "computrabajo",
     "multitrabajos", "local",
 )), None)
 remote_only = "--no-remote" not in args
-dry_run     = "--dry-run" in args
-no_apply    = "--no-apply" in args
 verify      = "--verify" in args  # confirma con una request extra que la oferta siga viva
-# Por defecto NO se generan cartas (cuesta API DeepSeek y el ~95% nunca se usa).
-# Descubrir lista candidatas gratis -> revisar links -> generar on-demand con
-# cli/gen_cover.py. --with-cover fuerza el comportamiento viejo (carta para todas).
-with_cover  = "--with-cover" in args
-if with_cover:
-    from src import cover  # import lazy: solo necesita anthropic si se piden cartas
 
 # ---------------------------------------------------------------------------
 # Descubrir ofertas
@@ -178,18 +170,6 @@ if not only_board or only_board in ("multitrabajos", "local"):
     print(f"  {len(mt_jobs)} ofertas encontradas")
     discovered.extend(mt_jobs)
 
-if not only_board or only_board == "wellfound":
-    print("\nWellfound (wellfound.com)...")
-    wf_jobs = boards.discover_wellfound()
-    print(f"  {len(wf_jobs)} ofertas encontradas")
-    discovered.extend(wf_jobs)
-
-if not only_board or only_board == "glovo":
-    print("\nGlovo Careers (careers.glovoapp.com)...")
-    glovo_jobs = boards.discover_glovo(tech_only=True)
-    print(f"  {len(glovo_jobs)} ofertas encontradas")
-    discovered.extend(glovo_jobs)
-
 # Filtros en cascada
 tech_jobs   = boards.filter_tech(discovered)
 junior_jobs = boards.filter_junior(tech_jobs)
@@ -214,14 +194,12 @@ cv = profile.load()
 if "error" in cv:
     print(f"[!] Error cargando CV: {cv['error']}")
     sys.exit(1)
-cv["techs"] = matcher._extract_techs(cv["raw"])
 print(f"CV cargado: {len(cv.get('techs', []))} tecnologias\n")
 
 # ---------------------------------------------------------------------------
-# Pipeline: scrape descripcion → filtro exp → match → cover letter → apply
+# Pipeline: scrape descripcion → filtro exp → match → listar
 # ---------------------------------------------------------------------------
-results      = []  # cartas generadas y con URL ATS resuelta
-no_ats_urls  = []  # jobs sin URL ATS detectable (aplica manual)
+results = []  # candidatas listadas
 
 for job in clean_jobs:
     print("=" * 64)
@@ -299,35 +277,8 @@ for job in clean_jobs:
     applied.mark_seen(job["url"])
     seen_urls.add(job["url"])
 
-    # URL del formulario GetOnBrd (gratis de construir; util para listar y aplicar)
-    if job["source"] == "getonbrd":
-        job["ats_url"] = boards.getonbrd_apply_url(job["url"])
-        job["ats_platform"] = "getonbrd"
-
-    # Generar carta SOLO si se pidio (--with-cover). Por defecto solo se lista:
-    # cuesta API y el ~95% nunca se usa. Carta on-demand via cli/gen_cover.py.
-    carta = None
-    out_path = None
-    if with_cover:
-        print("  Generando carta...")
-        try:
-            carta = cover.generate(job, cv)
-        except Exception as e:
-            print(f"  [!] Error generando carta: {e}")
-            carta = None
-        if carta:
-            url_id = job["url"].rstrip("/").split("/")[-1]
-            slug = re.sub(r"[^a-z0-9]+", "_", url_id.lower())[:55].strip("_")
-            out_path = os.path.join(OUT_DIR, f"disc_{slug}.txt")
-            with open(out_path, "w", encoding="utf-8") as f:
-                f.write(carta)
-            print(f"  Carta guardada: output/cartas/disc_{slug}.txt")
-            applied.mark_applied(job["url"])
-            applied_urls.add(job["url"])
-    else:
-        print("  [+] Candidata listada (sin carta — cli/gen_cover.py para generar)")
-
-    results.append({"job": job, "match": match, "carta": carta, "path": out_path})
+    print("  [+] Candidata listada (carta on-demand: cli/gen_cover.py)")
+    results.append({"job": job, "match": match})
 
 # ---------------------------------------------------------------------------
 # Volcar candidatas a JSON para la fase on-demand (cli/gen_cover.py --from-json)
@@ -351,108 +302,14 @@ if results:
         new_cands = [c for c in old if c["url"] not in new_urls] + new_cands
     with open(cand_path, "w", encoding="utf-8") as f:
         json.dump(new_cands, f, ensure_ascii=False, indent=2)
-    api_tag = "con API (cartas generadas)" if with_cover else "0 API (solo listado)"
-    print(f"\nCandidatos guardados: {cand_path}  ({len(results)} ofertas, {api_tag})")
+    print(f"\nCandidatos guardados: {cand_path}  ({len(results)} ofertas, 0 API)")
     print(f"  Generá carta on-demand: python cli/gen_cover.py --from-json {cand_path} --pick <n>")
-
-# ---------------------------------------------------------------------------
-# Auto-apply (Workable / Greenhouse — plataformas soportadas)
-# Requiere cartas generadas → solo con --with-cover.
-# ---------------------------------------------------------------------------
-if with_cover and not no_apply:
-    supported = ("workable", "greenhouse", "getonbrd")
-    to_apply = [r for r in results if r["job"].get("ats_platform") in supported]
-    manual   = [r for r in results if r["job"].get("ats_platform") not in supported]
-
-    if to_apply:
-        print(f"\n{'='*64}")
-        mode = "DRY-RUN (formulario listo, NO se envía)" if dry_run else "POSTULACION REAL"
-        print(f"AUTO-APPLY — {len(to_apply)} postulaciones — {mode}")
-        print("=" * 64)
-
-        from playwright.sync_api import sync_playwright
-
-        gob_session = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".gob_session.json")
-        has_gob_session = os.path.exists(gob_session)
-        if not has_gob_session:
-            print("[!] Sin sesión GetOnBrd guardada.")
-            print("    Corre: python scripts/setup_gob_session.py")
-            print("    Los jobs de GetOnBrd se moverán a aplicar manual.\n")
-
-        cv_abs = apply_ats.cv_path_resolve("cv_path")
-
-        with sync_playwright() as pw:
-            # Contexto con sesión GetOnBrd (si existe)
-            if has_gob_session:
-                context = pw.chromium.launch(
-                    headless=True, args=["--no-sandbox"]
-                ).new_context(storage_state=gob_session)
-            else:
-                browser = pw.chromium.launch(headless=True, args=["--no-sandbox"])
-                context = browser.new_context()
-
-            for r in to_apply:
-                j = r["job"]
-                platform = j.get("ats_platform", "")
-                url = j.get("ats_url") or j["url"]
-
-                # Saltar GetOnBrd si no hay sesión
-                if platform == "getonbrd" and not has_gob_session:
-                    manual.append(r)
-                    continue
-
-                print(f"\nPostulando: {j['title']} [{platform}]")
-                print(f"  URL: {url}")
-
-                result = apply_ats.apply_with_context(context, url, r["carta"], cv_abs, dry_run=dry_run)
-
-                if result.get("ready"):
-                    # La page puede venir embebida en el result (getonbrd)
-                    page = result.pop("page", None)
-                    if dry_run:
-                        print("  Dry-run: formulario listo, NO se envió")
-                        if page:
-                            page.close()
-                    else:
-                        target_page = page or context.pages[-1]
-                        submitted = False
-                        for sel in [
-                            'button[type="submit"]:has-text("Submit")',
-                            'button[type="submit"]:has-text("Enviar")',
-                            'button[type="submit"]:has-text("Apply")',
-                            'button[type="submit"]:has-text("Postular")',
-                            'input[type="submit"]',
-                            'button[type="submit"]',
-                        ]:
-                            btn = target_page.query_selector(sel)
-                            if btn and btn.is_visible():
-                                btn.click()
-                                target_page.wait_for_timeout(3000)
-                                submitted = True
-                                print(f"  Enviado via {sel}")
-                                break
-                        if not submitted:
-                            print("  [!] No se encontró botón submit")
-                        if page:
-                            page.close()
-
-                if result.get("ok"):
-                    print("  OK")
-                else:
-                    print(f"  Error: {result.get('error', '?')}")
-
-    if manual:
-        print(f"\n--- {len(manual)} job(s) para aplicar manualmente ---")
-        for r in manual:
-            j = r["job"]
-            print(f"  {j['title']:45} → {j.get('ats_url') or j['url']}")
 
 # ---------------------------------------------------------------------------
 # Resumen final
 # ---------------------------------------------------------------------------
 print("\n" + "=" * 64)
-_kind = "cartas" if with_cover else "candidatas listadas"
-print(f"RESUMEN: {len(results)} {_kind} / {len(junior_jobs)} candidatas procesadas")
+print(f"RESUMEN: {len(results)} candidatas listadas / {len(junior_jobs)} candidatas procesadas")
 for r in results:
     j = r["job"]
     if j.get("canal") == "local":
