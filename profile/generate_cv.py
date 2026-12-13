@@ -201,7 +201,7 @@ def build_es():
     add_role_line(doc, "Pasante de Desarrollo de Software", "Ago. 2026 – presente")
     add_bullet(doc, "Construí de cero el calculador de décimos tercero y cuarto del ERP corporativo: stored procedures en SQL Server, API .NET en 4 capas con Dapper y pantalla Angular, con el CSV oficial del Ministerio del Trabajo y cierre de período.")
     add_bullet(doc, "Llevé un reporte de asistencia que no terminaba de cargar a búsquedas O(1) por diccionario, y una bitácora de compras de demo a producción (PHP + MySQL, extracción de PDF con pdf.js).")
-    add_bullet(doc, "Resolví 18 incidencias de producción en módulos de RRHH, compras y finanzas, verificando cada fix contra la base real.")
+    add_bullet(doc, "Resolví 25 incidencias de producción en RRHH, compras, finanzas y costos, entre el ERP heredado y el nuevo en Angular 19, verificando cada fix contra la base real.")
 
     add_org_line(doc, "Facilito", "Guayaquil, Ecuador", space_before=6)
     add_role_line(doc, "Co-fundador & Desarrollador Fullstack", "Feb. 2026 – presente")
@@ -227,7 +227,7 @@ def build_es():
     add_section(doc, "Educación")
 
     add_org_line(doc, "Universidad de Guayaquil", "Guayaquil, Ecuador", space_before=4)
-    add_role_line(doc, "Ingeniería en Software — 9no semestre (de 10)", "2021 – presente")
+    add_role_line(doc, "Ingeniería en Software — 10mo semestre (de 10)", "2021 – presente")
     add_body(doc, "Promedio académico: 9.01 / 10  (escala 0–10, aprobación desde 7)")
 
     add_org_line(doc, "Universidad de Guayaquil — FCMF", "Guayaquil, Ecuador", space_before=4)
@@ -246,7 +246,12 @@ def build_es():
     # ── PROYECTOS ──
     add_section(doc, "Proyectos")
 
-    add_org_line(doc, "RestoVentas", "github.com/Mickaell22/restoventas-backend")
+    add_org_line(doc, "mickhub", "github.com/Mickaell22/mickhub")
+    add_role_line(doc, "Cliente de git de escritorio con resúmenes por IA", "Flutter · Dart · FastAPI · PostgreSQL")
+    add_bullet(doc, "Construí un cliente de git de escritorio (Windows y Linux) que reemplaza a GitHub Desktop en mi trabajo diario: cuentas de GitHub y Azure DevOps a la vez, grupos de cambios por bloque y cambios locales protegidos con skip-worktree.")
+    add_bullet(doc, "Agregué resúmenes de commits con un LLM detrás de una API propia (FastAPI + PostgreSQL), cacheados por hash para pagar cada commit una sola vez; ~15.000 líneas de Dart con 77 tests y releases verificados por SHA256.")
+
+    add_org_line(doc, "RestoVentas", "github.com/Mickaell22/restoventas-backend", space_before=6)
     add_role_line(doc, "App de ventas para restaurante con pedidos por voz", "NestJS · TypeORM · React Native · IA")
     add_bullet(doc, "Construí backend NestJS 11 con TypeORM y migraciones, autenticación Passport-JWT con guards y DTOs validados con class-validator.")
     add_bullet(doc, "Desarrollé app React Native + Expo con Zustand para el estado global y captura de audio para tomar pedidos hablados.")
@@ -272,7 +277,7 @@ def build_es():
 
     add_skills_line(doc, "Backend", "Python, Django/DRF, FastAPI, Flask, Node.js, Express, NestJS, .NET, C#, Dapper, Java, PHP")
     add_skills_line(doc, "Frontend", "React, Next.js, Angular, TypeScript, Tailwind CSS, Vite, Material UI, Zustand, Redux Toolkit")
-    add_skills_line(doc, "Móvil", "Flutter, Dart, Riverpod, React Native, Expo, Kotlin")
+    add_skills_line(doc, "Móvil y escritorio", "Flutter (Android y escritorio), Dart, Riverpod, React Native, Expo, Kotlin")
     add_skills_line(doc, "Bases de datos", "PostgreSQL, SQL Server, MySQL, SQLAlchemy/Alembic, TypeORM, Prisma, Sequelize, Firebase, SQLite")
     add_skills_line(doc, "Testing", "pytest, Jest, Vitest, Testing Library, Supertest, JUnit + Mockito")
     add_skills_line(doc, "DevOps", "Git, Docker (multi-stage), CI/CD con GitHub Actions, Linux, VPS (Railway), nginx")
@@ -312,7 +317,7 @@ def build_en():
     add_role_line(doc, "Software Development Intern", "Aug 2026 – present")
     add_bullet(doc, "Built the corporate ERP's 13th and 14th month bonus calculator from scratch: SQL Server stored procedures, a 4-layer .NET API with Dapper and an Angular screen, including the official Ministry of Labor CSV and period closing.")
     add_bullet(doc, "Turned an attendance report that never finished loading into O(1) dictionary lookups, and took a purchasing log from demo to production (PHP + MySQL, PDF extraction with pdf.js).")
-    add_bullet(doc, "Resolved 18 production incidents across HR, purchasing and finance modules, verifying every fix against the real database.")
+    add_bullet(doc, "Resolved 25 production incidents across HR, purchasing, finance and cost modules, spanning the legacy ERP and the new Angular 19 one, verifying every fix against the real database.")
 
     add_org_line(doc, "Facilito", "Guayaquil, Ecuador", space_before=6)
     add_role_line(doc, "Co-founder & Fullstack Developer", "Feb 2026 – present")
@@ -338,7 +343,7 @@ def build_en():
     add_section(doc, "Education")
 
     add_org_line(doc, "University of Guayaquil", "Guayaquil, Ecuador", space_before=4)
-    add_role_line(doc, "B.Sc. Software Engineering — 9th semester (of 10)", "2021 – present")
+    add_role_line(doc, "B.Sc. Software Engineering — 10th semester (of 10)", "2021 – present")
     add_body(doc, "GPA: 9.01 / 10  (grading system: 0–10, minimum passing grade: 7)")
 
     add_org_line(doc, "University of Guayaquil — FCMF", "Guayaquil, Ecuador", space_before=4)
@@ -357,7 +362,12 @@ def build_en():
     # ── PROJECTS ──
     add_section(doc, "Projects")
 
-    add_org_line(doc, "RestoVentas", "github.com/Mickaell22/restoventas-backend")
+    add_org_line(doc, "mickhub", "github.com/Mickaell22/mickhub")
+    add_role_line(doc, "Desktop git client with AI commit summaries", "Flutter · Dart · FastAPI · PostgreSQL")
+    add_bullet(doc, "Built a desktop git client (Windows and Linux) that replaces GitHub Desktop in my daily work: GitHub and Azure DevOps accounts side by side, hunk-level change groups, and local-only changes protected with skip-worktree.")
+    add_bullet(doc, "Added LLM commit summaries behind my own API (FastAPI + PostgreSQL), cached by hash so each commit is paid for once; ~15,000 lines of Dart with 77 tests and SHA256-verified releases.")
+
+    add_org_line(doc, "RestoVentas", "github.com/Mickaell22/restoventas-backend", space_before=6)
     add_role_line(doc, "Restaurant sales app with voice-driven ordering", "NestJS · TypeORM · React Native · AI")
     add_bullet(doc, "Built a NestJS 11 backend with TypeORM and migrations, Passport-JWT authentication with guards, and DTOs validated with class-validator.")
     add_bullet(doc, "Developed a React Native + Expo app using Zustand for global state, with audio capture for spoken orders.")
@@ -383,7 +393,7 @@ def build_en():
 
     add_skills_line(doc, "Backend", "Python, Django/DRF, FastAPI, Flask, Node.js, Express, NestJS, .NET, C#, Dapper, Java, PHP")
     add_skills_line(doc, "Frontend", "React, Next.js, Angular, TypeScript, Tailwind CSS, Vite, Material UI, Zustand, Redux Toolkit")
-    add_skills_line(doc, "Mobile", "Flutter, Dart, Riverpod, React Native, Expo, Kotlin")
+    add_skills_line(doc, "Mobile & desktop", "Flutter (Android and desktop), Dart, Riverpod, React Native, Expo, Kotlin")
     add_skills_line(doc, "Databases", "PostgreSQL, SQL Server, MySQL, SQLAlchemy/Alembic, TypeORM, Prisma, Sequelize, Firebase, SQLite")
     add_skills_line(doc, "Testing", "pytest, Jest, Vitest, Testing Library, Supertest, JUnit + Mockito")
     add_skills_line(doc, "DevOps", "Git, Docker (multi-stage), CI/CD with GitHub Actions, Linux, VPS (Railway), nginx")
