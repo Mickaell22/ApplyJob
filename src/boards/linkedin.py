@@ -283,12 +283,15 @@ def discover_linkedin_auth(
                         seen.add(job_id)
 
                         # Subir al contenedor de la tarjeta para empresa/ubicacion
-                        card = a.find_parent(class_=re.compile(r"job-card-container|scaffold-layout__list-item")) or a.parent
+                        # Sin tarjeta reconocible no se adivina: a.parent llego a ser la
+                        # barra de busqueda ("Guayaquil Ampliar busqueda..."). La empresa
+                        # la completa run_discover al scrapear el detalle.
+                        card = a.find_parent(class_=re.compile(r"job-card-container|scaffold-layout__list-item"))
                         company = loc = ""
-                        sub = card.find(class_=re.compile(r"artdeco-entity-lockup__subtitle|job-card-container__primary-description"))
-                        if sub:
+                        sub = card and card.find(class_=re.compile(r"artdeco-entity-lockup__subtitle|job-card-container__primary-description"))
+                        if sub and len(sub.get_text(strip=True)) <= 80:  # mas largo = no es una empresa
                             company = sub.get_text(" ", strip=True)
-                        met = card.find(class_=re.compile(r"artdeco-entity-lockup__caption|job-card-container__metadata"))
+                        met = card and card.find(class_=re.compile(r"artdeco-entity-lockup__caption|job-card-container__metadata"))
                         if met:
                             loc = met.get_text(" ", strip=True)
 

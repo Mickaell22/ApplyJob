@@ -16,6 +16,15 @@ fi
 
 .venv/bin/python3 cli/run_discover.py >> "$log" 2>&1
 
+# Sesion de LinkedIn caducada: deja un aviso en Drive (lo ve Duet) hasta renovarla.
+aviso="output/AVISO_renovar_sesion_linkedin.txt"
+if grep -q "Sesion LinkedIn caducada" "$log"; then
+  echo "$hoy: la sesion de LinkedIn caduco. En ksa: .venv/bin/python3 scripts/setup_linkedin_session.py" > "$aviso"
+  [ -n "$dest" ] && rclone copy "$aviso" "$dest" >> "$log" 2>&1
+elif [ -f "$aviso" ]; then
+  rm "$aviso"; [ -n "$dest" ] && rclone deletefile "$dest/$(basename "$aviso")" >> "$log" 2>&1
+fi
+
 lista="output/cartas/candidates_$hoy.json"
 if [ -f "$lista" ] && [ -n "$dest" ]; then
   rclone copy "$lista" "$dest" >> "$log" 2>&1

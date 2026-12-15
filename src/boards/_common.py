@@ -165,7 +165,10 @@ def filter_junior(jobs: list[dict]) -> list[dict]:
 _EXP_EXCLUDE = re.compile(
     r"(?:m[íi]nimo|m[íi]nima|al\s+menos|m[áa]s\s+de|experiencia\s+de|"
     r"experiencia\s+m[íi]nima\s+de|requiere)\s+[3-9]\d*\s*(?:años?|years?)|"
-    r"\b[3-9]\+?\s*(?:años?|years?)\s+(?:de\s+)?experiencia",
+    # "4+ years of (professional ...) experience", "3-5 years experience". El lookbehind
+    # deja pasar "2-3 años" (rango que arranca en junior-mid).
+    r"(?<![\d\-–])\b[3-9]\d*\s*\+?\s*(?:[-–]\s*\d+\s*)?(?:años?|years?)\s+"
+    r"(?:de\s+|of\s+)?(?:[\w./#-]+\s+){0,3}?(?:experiencia|experience)",
     re.I,
 )
 

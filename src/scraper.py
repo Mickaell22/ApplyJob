@@ -108,9 +108,12 @@ def _parse_html(html: str, url: str) -> dict:
     body = soup.find("body") or soup
     text = body.get_text(separator=" ", strip=True)
 
-    # Intentar encontrar contenido principal
+    # Intentar encontrar contenido principal. El bloque de descripcion de LinkedIn va
+    # primero: su <main> trae ~2000 caracteres de formularios de login antes de la
+    # oferta, y con el recorte el filtro de años nunca veia el "4+ years".
     main = (
-        soup.find("main")
+        soup.select_one(".show-more-less-html__markup, .description__text")
+        or soup.find("main")
         or soup.find("article")
         or soup.find("div", class_=re.compile(r"job-description|description__content|posting-body|careers-posting|content-wrapper|main-content"))
         or soup.find("section", class_=re.compile(r"job-description|description__content|posting-body"))
@@ -143,6 +146,9 @@ def _extract_title(soup: BeautifulSoup, text: str) -> str:
 
 
 def _extract_company(soup: BeautifulSoup, text: str) -> str:
+    org = soup.select_one(".topcard__org-name-link, .topcard__flavor")  # LinkedIn
+    if org and org.get_text(strip=True):
+        return org.get_text(strip=True)
     meta = soup.find("meta", attrs={"name": "application-name"})
     if meta:
         return meta.get("content", "")

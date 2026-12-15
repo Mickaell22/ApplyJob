@@ -42,7 +42,7 @@ Google Drive; Claude Duet lo lee a las 9:47.
   (ya listadas) + `merge_csv` del registro compartido.
 - `scripts/setup_linkedin_session.py` — login manual → `.linkedin_session.json`.
 - `profile/generate_cv.py` — FUENTE del CV (ES/EN .docx); los .docx/.pdf son derivados.
-- `tests/` — self-checks sin framework: `test_matcher.py`, `test_tech_filter.py`;
+- `tests/` — self-checks sin framework: `test_matcher.py`, `test_tech_filter.py`, `test_scraper.py`;
   `python3 src/applied.py` sin args corre el suyo.
 
 ## Datos privados (gitignored, NO viajan por git)
@@ -113,6 +113,12 @@ candidato 100% desde `.env`, sin fallbacks personales. **Ofertas que prohiben IA
   Ritmo humano: 3 keywords al azar por corrida, 8-20 s entre paginas, 25-60 s entre
   busquedas, scroll irregular. Si aparece checkpoint: bajar a 2 keywords y 1 pagina.
   Parseo del DOM heuristico (`job-card-container`): se rompe si LinkedIn cambia markup.
+  Sin tarjeta reconocible la empresa queda vacia (la completa el scrape del detalle):
+  el fallback a `a.parent` llego a tomar la barra de busqueda como empresa.
+- **Detalle de LinkedIn** (`src/scraper.py`): leer `.show-more-less-html__markup`, NO el
+  `<main>`: trae ~2000 caracteres de formularios de login y, con el recorte, el "4+ years"
+  quedaba afuera y el filtro de años no lo veia (dic-2026: 11 ofertas inutiles en un dia).
+  `_EXP_EXCLUDE` cubre ingles ("4+ years of professional experience"); antes solo español.
 - **Himalayas**: sin `Accept-Language` (Cloudflare 403); muchos "worldwide" tienen pais
   en la URL → `_HIMALAYAS_URL_COUNTRY`.
 - **Hacker News**: parseo heuristico de la 1ra linea (`Company | Role | Location`);
@@ -133,6 +139,8 @@ candidato 100% desde `.env`, sin fallbacks personales. **Ofertas que prohiben IA
 - rclone: remoto `gdrive`, scope `drive.file`, con client_id PROPIO (proyecto de Google
   Cloud en produccion): el client compartido de rclone da `rate_limit_exceeded`, y en
   estado "Prueba" el token vence cada 7 dias. `APPLYJOB_DRIVE_DEST` en `.env`.
+- Sesion de LinkedIn caducada: `run_daily.sh` sube `AVISO_renovar_sesion_linkedin.txt` a
+  Drive (y lo borra cuando vuelve a funcionar). Renovar con `scripts/setup_linkedin_session.py`.
 - Si el servidor esta apagado a las 07:00, ese dia no corre. "Sin lista nueva hoy" es normal.
 
 ## Maquinas
